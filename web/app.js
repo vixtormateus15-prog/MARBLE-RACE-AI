@@ -1,4 +1,4 @@
-const COLORS=[{name:"Vermelha",hex:"#ff5b65"},{name:"Azul",hex:"#4c9cff"},{name:"Verde",hex:"#55e69a"},{name:"Amarela",hex:"#ffd65a"},{name:"Roxa",hex:"#b58aff"},{name:"Laranja",hex:"#ff9b4a"}];
+const COLORS=[{name:"Vermelha",hex:"#ff5b65"},{name:"Azul",hex:"#4c9cff"},{name:"Verde",hex:"#55e69a"},{name:"Amarela",hex:"#ffd65a"},{name:"Branca",hex:"#f1f4f2"},{name:"Preta",hex:"#89938e"}];
 const KEY="marble-race-ai-results-v1";let results=[];
 try{results=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(results))results=[];}catch{results=[];}
 const $=id=>document.getElementById(id);

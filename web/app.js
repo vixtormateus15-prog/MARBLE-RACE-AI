@@ -22,7 +22,7 @@ if(visual){
 }
 const wc=entries.find(e=>e.type==="winner-candidate");
 if(wc){
- $("visionCandidate").textContent="Candidato visual na parte inferior: "+(wc.candidate||"cor indefinida")+" · "+(wc.detectedCount||0)+" círculos · estabilidade "+(((wc.stableForMs||0)/1000).toFixed(1))+" s. CONFIRMAÇÃO MANUAL NECESSÁRIA.";
+ $("visionCandidate").textContent="Candidato visual na parte inferior: "+(wc.candidate||"cor indefinida")+" · "+(wc.detectedCount||0)+" círculos · estabilidade "+(((wc.stableForMs||0)/1000).toFixed(1))+" s. CONFIRMAÇÃO MANUAL NECESSÁRIA.";if(COLORS.some(c=>c.name===wc.candidate))$("winner").value=wc.candidate;
 }else{
  $("visionCandidate").textContent="Ainda não há candidato de chegada estável.";
 }

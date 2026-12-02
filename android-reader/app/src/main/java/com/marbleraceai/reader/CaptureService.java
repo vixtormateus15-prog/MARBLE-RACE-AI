@@ -103,6 +103,7 @@ public class CaptureService extends Service {
             }
             bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);bitmap.setPixels(pixels,0,w,0,0,w,h);
             final Bitmap captured=bitmap;
+            if(visionAvailable) MarbleVision.analyze(captured,left,top,right,bottom);
             textRecognizer.process(InputImage.fromBitmap(captured,0))
               .addOnSuccessListener(result->handleOcr(result))
               .addOnFailureListener(e->updateNotificationThrottled("Leitura de texto em andamento"))

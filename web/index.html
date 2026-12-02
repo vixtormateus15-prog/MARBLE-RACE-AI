@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#07110d">
+  <title>MARBLE RACE AI</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-mark">MR</div>
+      <div><p class="eyebrow">CENTRAL DE ANÁLISE</p><h1>MARBLE RACE <span>AI</span></h1></div>
+      <span class="status"><i></i> PAINEL LOCAL</span>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">ANÁLISE EXPERIMENTAL</p>
+      <h2>Leia os resultados.<br><span>Analise com inteligência.</span></h2>
+      <p class="muted">Registre corridas, acompanhe frequências e filtre sinais com critérios estatísticos. Nenhum resultado é garantido.</p>
+    </section>
+
+    <section class="metrics">
+      <article class="metric"><small>CORRIDAS REGISTRADAS</small><strong id="raceCount">0</strong></article>
+      <article class="metric"><small>CORES MONITORADAS</small><strong>6</strong></article>
+      <article class="metric"><small>SINAIS LIBERADOS</small><strong id="signalCount">0</strong></article>
+    </section>
+
+    <section class="panel">
+      <div class="section-head"><div><p class="eyebrow">MONITORAMENTO</p><h3>Últimos resultados</h3></div><span class="tag">HISTÓRICO LOCAL</span></div>
+      <div class="empty" id="emptyState">Nenhum resultado registrado ainda.<br>Adicione os resultados observados para iniciar a análise.</div>
+      <ol class="history" id="history"></ol>
+      <form id="resultForm" class="entry-form">
+        <label for="winner">Cor vencedora observada</label>
+        <div class="entry-row">
+          <select id="winner" required>
+            <option value="">Selecione uma cor</option>
+            <option value="Vermelha">Vermelha</option><option value="Azul">Azul</option>
+            <option value="Verde">Verde</option><option value="Amarela">Amarela</option>
+            <option value="Roxa">Roxa</option><option value="Laranja">Laranja</option>
+          </select>
+          <button type="submit">Registrar</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="section-head"><div><p class="eyebrow">ESTATÍSTICA</p><h3>Frequência por cor</h3></div></div>
+      <div id="frequencies" class="frequencies"></div>
+    </section>
+
+    <section class="panel signal-panel">
+      <p class="eyebrow">FILTRO DE ENTRADAS</p><h3>Recomendações</h3>
+      <p class="muted" id="signalText">Ainda não há dados suficientes. Registre pelo menos 20 resultados para liberar uma análise inicial.</p>
+      <div id="signals" class="signals"></div>
+      <p class="disclaimer">As frequências passadas não determinam a próxima corrida. Use os dados apenas como referência estatística; não existe garantia de acerto.</p>
+    </section>
+    <footer>MARBLE RACE AI · Projeto independente · Dados armazenados neste navegador</footer>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>

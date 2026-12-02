@@ -12,7 +12,7 @@
     <header class="topbar">
       <div class="brand-mark">MR</div>
       <div><p class="eyebrow">CENTRAL DE ANÁLISE</p><h1>MARBLE RACE <span>AI</span></h1></div>
-      <span class="status"><i></i> PAINEL LOCAL</span>
+      <span class="status" id="connectionBadge"><i></i> CONECTANDO FIREBASE</span>
     </header>
 
     <section class="hero">
@@ -28,7 +28,13 @@
     </section>
 
     <section class="panel">
-      <div class="section-head"><div><p class="eyebrow">MONITORAMENTO</p><h3>Últimos resultados</h3></div><span class="tag">HISTÓRICO LOCAL</span></div>
+      <div class="section-head"><div><p class="eyebrow">LEITOR ANDROID</p><h3>Recepção em tempo real</h3></div><span class="tag" id="firebaseStatus">Conectando...</span></div>
+      <p class="muted" id="readerLast">Aguardando eventos do aplicativo Android.</p>
+      <ol class="history" id="deviceHistory"></ol>
+    </section>
+
+    <section class="panel">
+      <div class="section-head"><div><p class="eyebrow">MONITORAMENTO</p><h3>Últimos resultados</h3></div><span class="tag">HISTÓRICO DO PAINEL</span></div>
       <div class="empty" id="emptyState">Nenhum resultado registrado ainda.<br>Adicione os resultados observados para iniciar a análise.</div>
       <ol class="history" id="history"></ol>
       <form id="resultForm" class="entry-form">
@@ -58,6 +64,9 @@
     </section>
     <footer>MARBLE RACE AI · Projeto independente · Dados armazenados neste navegador</footer>
   </main>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

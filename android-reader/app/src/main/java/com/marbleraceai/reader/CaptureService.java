@@ -21,7 +21,7 @@ public class CaptureService extends Service {
     private MediaProjection projection; private VirtualDisplay virtualDisplay; private ImageReader reader;
     private HandlerThread thread; private Handler handler;
     private int left=0,top=0,right=100,bottom=100;
-    private String lastSignature=""; private long stableSince=0,lastSent=0;
+    private String lastSignature=""; private long stableSince=0,lastSent=0,lastStatusAt=0;
     private static final int COLS=15,ROWS=14; private static final String CHANNEL="marble_reader";
     @Override public void onCreate(){
         super.onCreate();createChannel();
@@ -49,7 +49,7 @@ public class CaptureService extends Service {
         return START_NOT_STICKY;
     }
     private void inspect(Image image){
-        if(FirebaseAuth.getInstance().getCurrentUser()==null)return;
+        if(FirebaseAuth.getInstance().getCurrentUser()==null){updateNotificationThrottled("Aguardando conexão Firebase");return;}
         int w=image.getWidth(),h=image.getHeight(),x0=w*left/100,y0=h*top/100,x1=w*right/100,y1=h*bottom/100;
         if(x1<=x0||y1<=y0)return;
         Image.Plane plane=image.getPlanes()[0];ByteBuffer buf=plane.getBuffer();int rs=plane.getRowStride(),ps=plane.getPixelStride();
@@ -61,7 +61,7 @@ public class CaptureService extends Service {
                 int sx=Math.max(0,Math.min(w-1,cx+dx)),sy=Math.max(0,Math.min(h-1,cy+dy)),idx=sy*rs+sx*ps;
                 if(idx+2<buf.limit()){rr+=buf.get(idx)&255;gg+=buf.get(idx+1)&255;bb+=buf.get(idx+2)&255;count++;}
             }
-            if(count==0)return;String color=classify(rr/count,gg/count,bb/count);if(color==null)return;
+            if(count==0){updateNotificationThrottled("Não foi possível ler os pixels da tela");return;}String color=classify(rr/count,gg/count,bb/count);if(color==null){updateNotificationThrottled("Captura ativa — ajuste a área para enquadrar as 210 bolinhas");return;}
             sig.append(color).append('|');Map<String,Object> cell=new HashMap<>();
             cell.put("row",row);cell.put("column",col);cell.put("color",color);cells.add(cell);
         }
@@ -84,7 +84,7 @@ public class CaptureService extends Service {
         if(g>75&&g>r*1.15&&g>b*1.08)return "Verde";
         if(b>85&&b>r*1.12&&b>g*1.06)return "Azul";return null;
     }
-    private void updateNotification(String msg){
+    private void updateNotificationThrottled(String msg){long now=System.currentTimeMillis();if(now-lastStatusAt>5000){lastStatusAt=now;updateNotification(msg);}}\n    private void updateNotification(String msg){lastStatusAt=System.currentTimeMillis();
         Notification n=new Notification.Builder(this,CHANNEL).setContentTitle("MARBLE RACE AI").setContentText(msg)
           .setSmallIcon(android.R.drawable.ic_menu_view).setOngoing(true).build();
         ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(7,n);

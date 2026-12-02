@@ -30,7 +30,7 @@ public class CaptureService extends Service {
     private final AtomicBoolean ocrBusy=new AtomicBoolean(false);
     private int left=0,top=0,right=100,bottom=100;
     private String lastSignature="",lastOcrText="";
-    private long stableSince=0,lastSent=0,lastStatusAt=0,lastOcrAttempt=0,lastOcrSent=0;
+    private long stableSince=0,lastSent=0,lastStatusAt=0,lastOcrAttempt=0,lastOcrSent=0;\n    private boolean visionAvailable=false;
     private static final int COLS=15,ROWS=14; private static final String CHANNEL="marble_reader";
     @Override public void onCreate(){
         super.onCreate();createChannel();
@@ -38,7 +38,7 @@ public class CaptureService extends Service {
           .setContentText("Preparando leitura da tela e OCR").setSmallIcon(android.R.drawable.ic_menu_view).setOngoing(true).build();
         if(Build.VERSION.SDK_INT>=29)startForeground(7,n,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);else startForeground(7,n);
         thread=new HandlerThread("MarbleScreenReader");thread.start();handler=new Handler(thread.getLooper());
-        textRecognizer=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+        textRecognizer=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);\n        visionAvailable=MarbleVision.initialize();
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId){
         if(intent==null||!intent.hasExtra("data")){stopSelf();return START_NOT_STICKY;}

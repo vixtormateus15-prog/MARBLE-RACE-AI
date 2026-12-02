@@ -12,141 +12,72 @@ import android.graphics.Color;
 
 public class MainActivity extends Activity {
     private static final int REQUEST_CAPTURE = 4102;
-    private EditText xField, yField;
-    private LinearLayout advancedPanel;
+    private EditText leftField, topField, rightField, bottomField;
+    private LinearLayout calibrationPanel;
     private TextView status;
 
-    private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
-
+    private int dp(int value) { return (int) (value * getResources().getDisplayMetrics().density + 0.5f); }
     private TextView text(String value, int size, int color) {
-        TextView t = new TextView(this);
-        t.setText(value);
-        t.setTextSize(size);
-        t.setTextColor(color);
-        return t;
+        TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);return t;
+    }
+    private EditText percentField(String hint,String value) {
+        EditText f=new EditText(this);f.setSingleLine(true);f.setText(value);f.setTextColor(Color.WHITE);f.setHintTextColor(Color.LTGRAY);f.setHint(hint);f.setInputType(2);return f;
+    }
+    private void addField(LinearLayout parent,String label,EditText field) {
+        parent.addView(text(label,13,Color.LTGRAY));parent.addView(field);
     }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-
-        int bg = Color.rgb(7, 18, 14);
-        int green = Color.rgb(48, 224, 130);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(24), dp(34), dp(24), dp(24));
-        root.setBackgroundColor(bg);
-
-        TextView title = text("MARBLE RACE AI", 27, green);
-        title.setGravity(Gravity.CENTER);
-        title.setTypeface(null, 1);
-        root.addView(title);
-
-        TextView subtitle = text("LEITOR INTELIGENTE DE CORES", 13, Color.LTGRAY);
-        subtitle.setGravity(Gravity.CENTER);
-        subtitle.setPadding(0, dp(8), 0, dp(28));
-        root.addView(subtitle);
-
-        TextView explanation = text(
-            "Vamos começar?\n\n1. Deixe a corrida aberta na tela.\n2. Toque no botão abaixo.\n3. Quando o Android perguntar, escolha “Iniciar agora”.\n4. Volte para o leitor. Pronto!",
-            16, Color.WHITE);
-        explanation.setLineSpacing(dp(5), 1f);
-        explanation.setPadding(dp(18), dp(18), dp(18), dp(18));
-        explanation.setBackgroundColor(Color.rgb(17, 39, 29));
-        root.addView(explanation);
-
-        TextView privacy = text(
-            "A autorização é uma proteção do Android. Ela permite ao leitor analisar as cores que aparecem na tela enquanto a leitura estiver ativa.",
-            12, Color.rgb(180, 197, 187));
-        privacy.setPadding(dp(4), dp(18), dp(4), dp(18));
-        root.addView(privacy);
-
-        Button start = new Button(this);
-        start.setText("COMEÇAR LEITURA");
-        start.setTextSize(17);
-        start.setAllCaps(false);
-        root.addView(start, new LinearLayout.LayoutParams(-1, dp(58)));
-
-        Button advanced = new Button(this);
-        advanced.setText("Ajustar ponto de leitura (opcional)");
-        advanced.setAllCaps(false);
-        root.addView(advanced);
-
-        advancedPanel = new LinearLayout(this);
-        advancedPanel.setOrientation(LinearLayout.VERTICAL);
-        advancedPanel.setVisibility(View.GONE);
-        TextView advancedInfo = text("Use estes valores somente se precisar mudar o ponto analisado. Por enquanto, mantenha 50 e 50.", 12, Color.LTGRAY);
-        advancedPanel.addView(advancedInfo);
-        xField = new EditText(this);
-        xField.setSingleLine(true);
-        xField.setText("50");
-        xField.setTextColor(Color.WHITE);
-        xField.setHint("X (%)");
-        advancedPanel.addView(xField);
-        yField = new EditText(this);
-        yField.setSingleLine(true);
-        yField.setText("50");
-        yField.setTextColor(Color.WHITE);
-        yField.setHint("Y (%)");
-        advancedPanel.addView(yField);
-        root.addView(advancedPanel);
-
-        advanced.setOnClickListener(v -> {
-            advancedPanel.setVisibility(advancedPanel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        int bg=Color.rgb(7,18,14),green=Color.rgb(48,224,130);
+        android.content.SharedPreferences prefs=getSharedPreferences("reader",MODE_PRIVATE);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(dp(22),dp(24),dp(22),dp(20));root.setBackgroundColor(bg);
+        TextView title=text("MARBLE RACE AI",26,green);title.setGravity(Gravity.CENTER);title.setTypeface(null,1);root.addView(title);
+        TextView subtitle=text("LEITOR DA GRADE DE 210 BOLINHAS",14,Color.LTGRAY);subtitle.setGravity(Gravity.CENTER);subtitle.setPadding(0,dp(8),0,dp(18));root.addView(subtitle);
+        TextView explanation=text("1. Abra o jogo e toque em HISTÓRICO.\n2. Deixe as 210 bolinhas visíveis.\n3. Inicie a captura e autorize o Android.\n4. O leitor analisará uma grade de 15 colunas por 14 linhas.",15,Color.WHITE);
+        explanation.setPadding(dp(14),dp(14),dp(14),dp(14));explanation.setBackgroundColor(Color.rgb(17,39,29));root.addView(explanation);
+        Button calibrate=new Button(this);calibrate.setText("AJUSTAR ÁREA DA GRADE");calibrate.setAllCaps(false);root.addView(calibrate);
+        calibrationPanel=new LinearLayout(this);calibrationPanel.setOrientation(LinearLayout.VERTICAL);calibrationPanel.setVisibility(View.GONE);
+        TextView info=text("Informe os limites da área que contém somente as bolinhas, em porcentagem da tela. Comece com a tela inteira e ajuste se necessário.",12,Color.LTGRAY);calibrationPanel.addView(info);
+        leftField=percentField("Esquerda (%)",String.valueOf(prefs.getInt("left",0)));
+        topField=percentField("Topo (%)",String.valueOf(prefs.getInt("top",0)));
+        rightField=percentField("Direita (%)",String.valueOf(prefs.getInt("right",100)));
+        bottomField=percentField("Base (%)",String.valueOf(prefs.getInt("bottom",100)));
+        addField(calibrationPanel,"Esquerda",leftField);addField(calibrationPanel,"Topo",topField);
+        addField(calibrationPanel,"Direita",rightField);addField(calibrationPanel,"Base",bottomField);
+        Button save=new Button(this);save.setText("SALVAR ÁREA");save.setAllCaps(false);calibrationPanel.addView(save);
+        root.addView(calibrationPanel);
+        calibrate.setOnClickListener(v->calibrationPanel.setVisibility(calibrationPanel.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));
+        save.setOnClickListener(v->{
+            try{
+                int l=Integer.parseInt(leftField.getText().toString()),t=Integer.parseInt(topField.getText().toString());
+                int r=Integer.parseInt(rightField.getText().toString()),b=Integer.parseInt(bottomField.getText().toString());
+                if(l<0||t<0||r>100||b>100||r<=l||b<=t){status.setText("Confira os limites: valores de 0 a 100 e direita/base maiores.");return;}
+                prefs.edit().putInt("left",l).putInt("top",t).putInt("right",r).putInt("bottom",b).apply();
+                status.setText("Área salva: "+l+"%, "+t+"% até "+r+"%, "+b+"%.");
+                calibrationPanel.setVisibility(View.GONE);
+            }catch(Exception e){status.setText("Digite números inteiros de 0 a 100.");}
         });
-
-        Button stop = new Button(this);
-        stop.setText("PARAR LEITURA");
-        stop.setAllCaps(false);
-        root.addView(stop, new LinearLayout.LayoutParams(-1, dp(50)));
-
-        status = text("Status: aguardando para começar.", 14, green);
-        status.setGravity(Gravity.CENTER);
-        status.setPadding(0, dp(20), 0, 0);
-        root.addView(status);
-
-        start.setOnClickListener(v -> {
-            try {
-                int x = 50, y = 50;
-                if (advancedPanel.getVisibility() == View.VISIBLE) {
-                    x = Integer.parseInt(xField.getText().toString().trim());
-                    y = Integer.parseInt(yField.getText().toString().trim());
-                }
-                if (x < 0 || x > 100 || y < 0 || y > 100) {
-                    status.setText("Use valores entre 0 e 100.");
-                    return;
-                }
-                getSharedPreferences("reader", MODE_PRIVATE).edit().putInt("x", x).putInt("y", y).apply();
-                status.setText("Aguardando sua autorização do Android...");
-                MediaProjectionManager mgr = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-                startActivityForResult(mgr.createScreenCaptureIntent(), REQUEST_CAPTURE);
-            } catch (Exception e) {
-                status.setText("Confira os números do ponto de leitura.");
-            }
+        Button start=new Button(this);start.setText("COMEÇAR LEITURA");start.setTextSize(17);start.setAllCaps(false);root.addView(start,new LinearLayout.LayoutParams(-1,dp(58)));
+        Button stop=new Button(this);stop.setText("PARAR LEITURA");stop.setAllCaps(false);root.addView(stop,new LinearLayout.LayoutParams(-1,dp(50)));
+        status=text("Status: aguardando para começar.",14,green);status.setGravity(Gravity.CENTER);status.setPadding(0,dp(18),0,0);root.addView(status);
+        start.setOnClickListener(v->{
+            status.setText("Aguardando autorização do Android...");
+            MediaProjectionManager mgr=(MediaProjectionManager)getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+            startActivityForResult(mgr.createScreenCaptureIntent(),REQUEST_CAPTURE);
         });
-
-        stop.setOnClickListener(v -> {
-            stopService(new Intent(this, CaptureService.class));
-            status.setText("Status: leitura parada.");
-        });
-
+        stop.setOnClickListener(v->{stopService(new Intent(this,CaptureService.class));status.setText("Leitura parada.");});
         setContentView(root);
     }
 
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_CAPTURE) {
-            if (resultCode == RESULT_OK && data != null) {
-                Intent service = new Intent(this, CaptureService.class);
-                service.putExtra("resultCode", resultCode);
-                service.putExtra("data", data);
-                startForegroundService(service);
-                status.setText("LEITURA ATIVA! Deixe a corrida visível na tela.");
-            } else {
-                status.setText("Autorização não concedida. Toque em COMEÇAR LEITURA para tentar novamente.");
-            }
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==REQUEST_CAPTURE){
+            if(resultCode==RESULT_OK&&data!=null){
+                Intent service=new Intent(this,CaptureService.class);service.putExtra("resultCode",resultCode);service.putExtra("data",data);
+                startForegroundService(service);status.setText("LEITURA ATIVA — analisando 210 posições.");
+            }else status.setText("Autorização não concedida. Tente novamente.");
         }
     }
 }

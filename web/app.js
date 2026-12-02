@@ -19,6 +19,9 @@ if(visual){
  visual.balls.forEach(ball=>{if(cs[ball.color]!==undefined)cs[ball.color]++;});
  $("visionStatus").textContent="OpenCV detectou "+detected+" círculos nesta captura. A meta é acompanhar as 210 bolinhas; detecções podem variar com sobreposição e qualidade da imagem.";
  $("visionCounts").innerHTML=COLORS.map(c=>"<div class='freq-head'><span>"+c.name+"</span><b>"+cs[c.name]+"</b></div>").join("");
+}else if(g){
+ $("visionStatus").textContent="GRADE RECEBIDA: "+latestGrid.total+" células ("+(g.rows||14)+" linhas × "+(g.columns||15)+" colunas). A grade chegou ao Firebase; o OpenCV ainda não informou detecções individuais.";
+ $("visionCounts").innerHTML=COLORS.map(c=>"<div class='freq-head'><span>"+c.name+"</span><b>"+latestGrid.cs[c.name]+"</b></div>").join("")+"<div class='freq-head'><span>Sem classificação</span><b>"+(latestGrid.total-COLORS.reduce((n,c)=>n+latestGrid.cs[c.name],0))+"</b></div>";
 }else if(!diag){
  $("visionStatus").textContent="Aguardando captura OpenCV. Confirme se a leitura de tela está ativa e se a área ajustada inclui a pista.";
 }

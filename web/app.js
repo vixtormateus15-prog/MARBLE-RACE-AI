@@ -14,7 +14,7 @@ function render(){
  $("signals").innerHTML=top.map(c=>'<div class="signal"><b style="color:'+c.hex+'">'+c.name+'</b><span>'+c.count+' de '+results.length+' ('+(c.rate*100).toFixed(1)+'%)</span></div>').join("");
 }
 $("resultForm").addEventListener("submit",e=>{e.preventDefault();const color=$("winner").value;if(!COLORS.some(c=>c.name===color))return;results.push({color,time:new Date().toISOString()});$("winner").value="";save();});render();
-const firebaseConfig={apiKey:"AIzaSyDE6bIefh1XLSuxJaq6wO-QNY9ZrW6by8A",authDomain:"marble-race-ai.firebaseapp.com",databaseURL:"https://marble-race-ai-default-rtdb.firebaseio.com",projectId:"marble-race-ai",appId:"1:1080661657405:web:marbleraceaiweb"};
+const firebaseConfig={apiKey:"AIzaSyDE6bIefh1XLSuxJaq6wO-QNY9ZrW6by8A",authDomain:"marble-race-ai.firebaseapp.com",databaseURL:"https://marble-race-ai-default-rtdb.firebaseio.com",projectId:"marble-race-ai"};
 function connection(message,badge){$("firebaseStatus").textContent=message;$("connectionBadge").innerHTML="<i></i> "+badge;}
 function escapeHtml(v){return String(v).replace(/[&<>"\']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","\'":"&#39;"}[c]));}
 function showDeviceEvents(snapshot){

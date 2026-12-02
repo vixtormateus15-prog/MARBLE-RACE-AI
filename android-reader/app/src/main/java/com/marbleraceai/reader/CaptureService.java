@@ -84,7 +84,8 @@ public class CaptureService extends Service {
         if(g>75&&g>r*1.15&&g>b*1.08)return "Verde";
         if(b>85&&b>r*1.12&&b>g*1.06)return "Azul";return null;
     }
-    private void updateNotificationThrottled(String msg){long now=System.currentTimeMillis();if(now-lastStatusAt>5000){lastStatusAt=now;updateNotification(msg);}}\n    private void updateNotification(String msg){lastStatusAt=System.currentTimeMillis();
+    private void updateNotificationThrottled(String msg){long now=System.currentTimeMillis();if(now-lastStatusAt>5000){lastStatusAt=now;updateNotification(msg);}}
+    private void updateNotification(String msg){lastStatusAt=System.currentTimeMillis();
         Notification n=new Notification.Builder(this,CHANNEL).setContentTitle("MARBLE RACE AI").setContentText(msg)
           .setSmallIcon(android.R.drawable.ic_menu_view).setOngoing(true).build();
         ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(7,n);

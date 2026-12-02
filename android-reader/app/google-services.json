@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "1080661657405",
+    "firebase_url": "https://marble-race-ai-default-rtdb.firebaseio.com",
+    "project_id": "marble-race-ai",
+    "storage_bucket": "marble-race-ai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1080661657405:android:6835da1dafa724864ba754",
+        "android_client_info": {
+          "package_name": "com.marbleraceai.reader"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDE6bIefh1XLSuxJaq6wO-QNY9ZrW6by8A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

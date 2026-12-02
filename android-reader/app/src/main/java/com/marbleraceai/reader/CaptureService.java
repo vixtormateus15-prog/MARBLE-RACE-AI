@@ -2,6 +2,7 @@ package com.marbleraceai.reader;
 
 import android.app.*;
 import android.content.*;
+import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
@@ -13,22 +14,31 @@ import android.os.*;
 import android.view.WindowManager;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import java.nio.ByteBuffer;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class CaptureService extends Service {
     private MediaProjection projection; private VirtualDisplay virtualDisplay; private ImageReader reader;
-    private HandlerThread thread; private Handler handler;
+    private HandlerThread thread; private Handler handler; private TextRecognizer textRecognizer;
+    private final AtomicBoolean ocrBusy=new AtomicBoolean(false);
     private int left=0,top=0,right=100,bottom=100;
-    private String lastSignature=""; private long stableSince=0,lastSent=0,lastStatusAt=0;
+    private String lastSignature="",lastOcrText="";
+    private long stableSince=0,lastSent=0,lastStatusAt=0,lastOcrAttempt=0,lastOcrSent=0;
     private static final int COLS=15,ROWS=14; private static final String CHANNEL="marble_reader";
     @Override public void onCreate(){
         super.onCreate();createChannel();
         Notification n=new Notification.Builder(this,CHANNEL).setContentTitle("MARBLE RACE AI")
-          .setContentText("Preparando leitura da grade 15 x 14").setSmallIcon(android.R.drawable.ic_menu_view).setOngoing(true).build();
+          .setContentText("Preparando leitura da tela e OCR").setSmallIcon(android.R.drawable.ic_menu_view).setOngoing(true).build();
         if(Build.VERSION.SDK_INT>=29)startForeground(7,n,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);else startForeground(7,n);
         thread=new HandlerThread("MarbleScreenReader");thread.start();handler=new Handler(thread.getLooper());
+        textRecognizer=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId){
         if(intent==null||!intent.hasExtra("data")){stopSelf();return START_NOT_STICKY;}
@@ -43,7 +53,7 @@ public class CaptureService extends Service {
             int w=dm.widthPixels,h=dm.heightPixels;
             reader=ImageReader.newInstance(w,h,PixelFormat.RGBA_8888,2);
             virtualDisplay=projection.createVirtualDisplay("MarbleReader",w,h,dm.densityDpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader.getSurface(),null,handler);
-            reader.setOnImageAvailableListener(r->{Image im=null;try{im=r.acquireLatestImage();if(im!=null)inspect(im);}catch(Exception e){updateNotification("Falha ao analisar a grade");}finally{if(im!=null)im.close();}},handler);
+            reader.setOnImageAvailableListener(r->{Image im=null;try{im=r.acquireLatestImage();if(im!=null){inspect(im);runOcr(im);}}catch(Exception e){updateNotification("Falha ao analisar a tela");}finally{if(im!=null)im.close();}},handler);
             FirebaseAuth.getInstance().signInAnonymously().addOnFailureListener(e->updateNotification("Falha de autenticação Firebase"));
         }catch(Exception e){updateNotification("Não foi possível iniciar a captura");stopSelf();}
         return START_NOT_STICKY;
@@ -61,7 +71,7 @@ public class CaptureService extends Service {
                 int sx=Math.max(0,Math.min(w-1,cx+dx)),sy=Math.max(0,Math.min(h-1,cy+dy)),idx=sy*rs+sx*ps;
                 if(idx+2<buf.limit()){rr+=buf.get(idx)&255;gg+=buf.get(idx+1)&255;bb+=buf.get(idx+2)&255;count++;}
             }
-            if(count==0){updateNotificationThrottled("Não foi possível ler os pixels da tela");return;}String color=classify(rr/count,gg/count,bb/count);if(color==null){updateNotificationThrottled("Captura ativa — ajuste a área para enquadrar as 210 bolinhas");return;}
+            if(count==0)return;String color=classify(rr/count,gg/count,bb/count);if(color==null){updateNotificationThrottled("OCR ativo; ajuste a área para ler as 210 bolinhas");return;}
             sig.append(color).append('|');Map<String,Object> cell=new HashMap<>();
             cell.put("row",row);cell.put("column",col);cell.put("color",color);cells.add(cell);
         }
@@ -69,13 +79,46 @@ public class CaptureService extends Service {
         if(!current.equals(lastSignature)){lastSignature=current;stableSince=now;return;}
         if(now-stableSince<1400||now-lastSent<5000)return;lastSent=now;
         Map<String,Object> event=new HashMap<>();event.put("type","grid-snapshot");event.put("rows",ROWS);event.put("columns",COLS);
-        event.put("cellCount",cells.size());event.put("cells",cells);
-        event.put("capturedAt",new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US).format(new Date(now)));
+        event.put("cellCount",cells.size());event.put("cells",cells);event.put("capturedAt",iso(now));
         event.put("deviceId","android-reader");event.put("method","screen-grid");
         FirebaseDatabase.getInstance().getReference("marbleRaceAI/events").push().setValue(event)
           .addOnSuccessListener(v->updateNotification("Grade enviada: 210 bolinhas"))
           .addOnFailureListener(e->updateNotification("Erro ao enviar grade ao Firebase"));
     }
+    private void runOcr(Image image){
+        long now=System.currentTimeMillis();
+        if(FirebaseAuth.getInstance().getCurrentUser()==null||now-lastOcrAttempt<1800||!ocrBusy.compareAndSet(false,true))return;
+        lastOcrAttempt=now;
+        Bitmap bitmap=null;
+        try{
+            int w=image.getWidth(),h=image.getHeight();Image.Plane plane=image.getPlanes()[0];
+            ByteBuffer src=plane.getBuffer();int rowStride=plane.getRowStride(),pixelStride=plane.getPixelStride();
+            int[] pixels=new int[w*h];
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                int i=y*rowStride+x*pixelStride;
+                int r=src.get(i)&255,g=src.get(i+1)&255,b=src.get(i+2)&255,a=pixelStride>3?(src.get(i+3)&255):255;
+                pixels[y*w+x]=(a<<24)|(r<<16)|(g<<8)|b;
+            }
+            bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);bitmap.setPixels(pixels,0,w,0,0,w,h);
+            final Bitmap captured=bitmap;
+            textRecognizer.process(InputImage.fromBitmap(captured,0))
+              .addOnSuccessListener(result->handleOcr(result))
+              .addOnFailureListener(e->updateNotificationThrottled("Leitura de texto em andamento"))
+              .addOnCompleteListener(task->{captured.recycle();ocrBusy.set(false);});
+        }catch(Exception e){if(bitmap!=null&&!bitmap.isRecycled())bitmap.recycle();ocrBusy.set(false);}
+    }
+    private void handleOcr(Text result){
+        String text=result.getText()==null?"":result.getText().trim().replaceAll("\\s+"," ");
+        if(text.length()<3||text.equals(lastOcrText))return;
+        long now=System.currentTimeMillis();lastOcrText=text;
+        Map<String,Object> event=new HashMap<>();event.put("type","screen-text");event.put("text",text);
+        event.put("charCount",text.length());event.put("capturedAt",iso(now));
+        event.put("deviceId","android-reader");event.put("method","mlkit-ocr");
+        FirebaseDatabase.getInstance().getReference("marbleRaceAI/events").push().setValue(event)
+          .addOnSuccessListener(v->{lastOcrSent=now;updateNotification("Texto da tela enviado para análise");})
+          .addOnFailureListener(e->updateNotification("Erro ao enviar texto reconhecido"));
+    }
+    private String iso(long now){return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US).format(new Date(now));}
     private String classify(int r,int g,int b){
         int max=Math.max(r,Math.max(g,b)),min=Math.min(r,Math.min(g,b));
         if(max<65)return "Preta";if(min>185&&max-min<55)return "Branca";
@@ -91,6 +134,6 @@ public class CaptureService extends Service {
         ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(7,n);
     }
     private void createChannel(){if(Build.VERSION.SDK_INT>=26){NotificationChannel c=new NotificationChannel(CHANNEL,"Leitor Marble Race",NotificationManager.IMPORTANCE_LOW);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c);}}
-    @Override public void onDestroy(){if(virtualDisplay!=null)virtualDisplay.release();if(reader!=null)reader.close();if(projection!=null)projection.stop();if(thread!=null)thread.quitSafely();stopForeground(true);super.onDestroy();}
+    @Override public void onDestroy(){if(virtualDisplay!=null)virtualDisplay.release();if(reader!=null)reader.close();if(projection!=null)projection.stop();if(textRecognizer!=null)textRecognizer.close();if(thread!=null)thread.quitSafely();stopForeground(true);super.onDestroy();}
     @Override public IBinder onBind(Intent intent){return null;}
 }

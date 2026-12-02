@@ -56,7 +56,10 @@ public class CaptureService extends Service {
             reader=ImageReader.newInstance(w,h,PixelFormat.RGBA_8888,2);
             virtualDisplay=projection.createVirtualDisplay("MarbleReader",w,h,dm.densityDpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader.getSurface(),null,handler);
             reader.setOnImageAvailableListener(r->{Image im=null;try{im=r.acquireLatestImage();if(im!=null){inspect(im);runOcr(im);}}catch(Exception e){updateNotification("Falha ao analisar a tela");}finally{if(im!=null)im.close();}},handler);
-            FirebaseAuth.getInstance().signInAnonymously().addOnSuccessListener(auth->{\n                reportVisionStatus(visionAvailable ? "OpenCV inicializado; aguardando análise dos quadros" : "ERRO: OpenCV não inicializou neste aparelho", visionAvailable);\n                updateNotification(visionAvailable ? "Captura ativa; OpenCV pronto" : "Captura ativa, mas OpenCV falhou");\n            }).addOnFailureListener(e->updateNotification("Falha de autenticação Firebase"));
+            FirebaseAuth.getInstance().signInAnonymously().addOnSuccessListener(auth->{
+                reportVisionStatus(visionAvailable ? "OpenCV inicializado; aguardando análise dos quadros" : "ERRO: OpenCV não inicializou neste aparelho", visionAvailable);
+                updateNotification(visionAvailable ? "Captura ativa; OpenCV pronto" : "Captura ativa, mas OpenCV falhou");
+            }).addOnFailureListener(e->updateNotification("Falha de autenticação Firebase"));
         }catch(Exception e){updateNotification("Não foi possível iniciar a captura");stopSelf();}
         return START_NOT_STICKY;
     }
@@ -103,7 +106,8 @@ public class CaptureService extends Service {
             }
             bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);bitmap.setPixels(pixels,0,w,0,0,w,h);
             final Bitmap captured=bitmap;
-            if(visionAvailable) MarbleVision.analyze(captured,left,top,right,bottom);\n            else updateNotificationThrottled("OCR ativo; OpenCV indisponível");
+            if(visionAvailable) MarbleVision.analyze(captured,left,top,right,bottom);
+            else updateNotificationThrottled("OCR ativo; OpenCV indisponível");
             textRecognizer.process(InputImage.fromBitmap(captured,0))
               .addOnSuccessListener(result->handleOcr(result))
               .addOnFailureListener(e->updateNotificationThrottled("Leitura de texto em andamento"))
@@ -121,7 +125,12 @@ public class CaptureService extends Service {
           .addOnSuccessListener(v->{lastOcrSent=now;updateNotification("Texto da tela enviado para análise");})
           .addOnFailureListener(e->updateNotification("Erro ao enviar texto reconhecido"));
     }
-    private void reportVisionStatus(String message,boolean available){\n        Map<String,Object> event=new HashMap<>();event.put("type","vision-status");event.put("message",message);\n        event.put("available",available);event.put("capturedAt",iso(System.currentTimeMillis()));event.put("deviceId","android-reader");\n        FirebaseDatabase.getInstance().getReference("marbleRaceAI/events").push().setValue(event);\n    }\n    private String iso(long now){return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US).format(new Date(now));}
+    private void reportVisionStatus(String message,boolean available){
+        Map<String,Object> event=new HashMap<>();event.put("type","vision-status");event.put("message",message);
+        event.put("available",available);event.put("capturedAt",iso(System.currentTimeMillis()));event.put("deviceId","android-reader");
+        FirebaseDatabase.getInstance().getReference("marbleRaceAI/events").push().setValue(event);
+    }
+    private String iso(long now){return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US).format(new Date(now));}
     private String classify(int r,int g,int b){
         int max=Math.max(r,Math.max(g,b)),min=Math.min(r,Math.min(g,b));
         if(max<65)return "Preta";if(min>185&&max-min<55)return "Branca";

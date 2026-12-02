@@ -18,7 +18,7 @@ import java.util.*;
  * the winner because Hough detections can be ambiguous in overlapping stacks.
  */
 public final class MarbleVision {
-    private static long stableSince=0,lastSnapshot=0;
+    private static long stableSince=0,lastSnapshot=0,lastErrorAt=0;
     private static String previousSignature="",candidateSignature="";
     private MarbleVision() {}
     public static boolean initialize(){ try{return OpenCVLoader.initLocal();}catch(Throwable t){return false;} }
@@ -69,7 +69,9 @@ public final class MarbleVision {
                 event.put("confirmationRequired",true);
                 FirebaseDatabase.getInstance().getReference("marbleRaceAI/events").push().setValue(event);
             }
-        } catch(Throwable ignored) {
+        } catch(Throwable error) {
+            long now=System.currentTimeMillis();
+            if(now-lastErrorAt>10000){lastErrorAt=now;Map<String,Object> event=new HashMap<>();event.put("type","vision-error");event.put("message",error.getClass().getSimpleName()+": "+String.valueOf(error.getMessage()));event.put("capturedAt",new Date(now).toString());event.put("deviceId","android-reader");FirebaseDatabase.getInstance().getReference("marbleRaceAI/events").push().setValue(event);}
         } finally { rgba.release();gray.release();circles.release();crop.recycle(); }
     }
 

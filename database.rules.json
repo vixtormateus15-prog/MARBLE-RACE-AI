@@ -1,0 +1,12 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "marbleRaceAI": {
+      "events": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    }
+  }
+}

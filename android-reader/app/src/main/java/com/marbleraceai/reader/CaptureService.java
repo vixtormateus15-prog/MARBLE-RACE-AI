@@ -65,6 +65,7 @@ public class CaptureService extends Service {
     }
     private void inspect(Image image){
         if(FirebaseAuth.getInstance().getCurrentUser()==null){updateNotificationThrottled("Aguardando conexão Firebase");return;}
+        runOcr(image);
         int w=image.getWidth(),h=image.getHeight(),x0=w*left/100,y0=h*top/100,x1=w*right/100,y1=h*bottom/100;
         if(x1<=x0||y1<=y0)return;
         Image.Plane plane=image.getPlanes()[0];ByteBuffer buf=plane.getBuffer();int rs=plane.getRowStride(),ps=plane.getPixelStride();
@@ -83,13 +84,12 @@ public class CaptureService extends Service {
         String current=sig.toString();long now=System.currentTimeMillis();
         if(!current.equals(lastSignature)){lastSignature=current;stableSince=now;return;}
         if(current.equals(lastSentSignature)||now-stableSince<1200||now-lastSent<1200)return;
-        lastSent=now;lastSentSignature=current;
         Map<String,Object> event=new HashMap<>();event.put("type","grid-snapshot");event.put("rows",ROWS);event.put("columns",COLS);
         event.put("cellCount",cells.size());event.put("cells",cells);event.put("capturedAt",iso(now));
         event.put("deviceId","android-reader");event.put("method","screen-grid");
         FirebaseDatabase.getInstance().getReference("marbleRaceAI/events").push().setValue(event)
-          .addOnSuccessListener(v->updateNotification("Histórico enviado: até 210 posições"))
-          .addOnFailureListener(e->updateNotification("Erro ao enviar grade ao Firebase"));
+          .addOnSuccessListener(v->{lastSent=System.currentTimeMillis();lastSentSignature=current;updateNotification("Histórico enviado: até 210 posições");})
+          .addOnFailureListener(e->{lastSentSignature="";updateNotification("Falha Firebase na grade: "+e.getMessage());});
     }
     private void runOcr(Image image){
         long now=System.currentTimeMillis();

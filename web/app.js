@@ -27,7 +27,7 @@ const visual=entries.find(e=>e.type==="visual-snapshot"&&Array.isArray(e.balls))
 if(visual){
  const detected=visual.balls.length,cs=Object.fromEntries(COLORS.map(c=>[c.name,0]));
  visual.balls.forEach(ball=>{if(cs[ball.color]!==undefined)cs[ball.color]++;});
- $("visionStatus").textContent="OpenCV detectou "+detected+" círculos nesta captura. A meta é acompanhar as 210 bolinhas; detecções podem variar com sobreposição e qualidade da imagem.";
+ $("visionStatus").textContent="OpenCV detectou "+detected+" círculos nesta captura. A grade esperada tem 210 bolinhas; detecções podem variar com sobreposição e qualidade da imagem.";
  $("visionCounts").innerHTML=COLORS.map(c=>"<div class='freq-head'><span>"+c.name+"</span><b>"+cs[c.name]+"</b></div>").join("");
 }else if(g){
  $("visionStatus").textContent="GRADE RECEBIDA: "+latestGrid.total+" células ("+(g.rows||14)+" linhas × "+(g.columns||15)+" colunas). A grade chegou ao Firebase; o OpenCV ainda não informou detecções individuais.";
@@ -39,7 +39,7 @@ const wc=entries.find(e=>e.type==="winner-candidate");
 if(wc){
  $("visionCandidate").textContent="Candidato visual na parte inferior: "+(wc.candidate||"cor indefinida")+" · "+(wc.detectedCount||0)+" círculos · estabilidade "+(((wc.stableForMs||0)/1000).toFixed(1))+" s. CONFIRMAÇÃO MANUAL NECESSÁRIA.";if(COLORS.some(c=>c.name===wc.candidate))$("winner").value=wc.candidate;
 }else{
- $("visionCandidate").textContent="Ainda não há candidato de chegada estável.";
+ $("visionCandidate").textContent="A grade capturada é um histórico estático; a posição inferior não identifica o vencedor de uma corrida.";
 }
 $("readerLast").textContent=entries.length?"Eventos recebidos: "+entries.length+" · Último: "+(entries[0].type||"evento"):"Conectado, aguardando eventos do leitor.";render();}
 $("resultForm").addEventListener("submit",e=>{e.preventDefault();const color=$("winner").value;if(!COLORS.some(c=>c.name===color))return;results.push({color,time:new Date().toISOString(),source:"manual-confirmed"});localStorage.setItem(KEY,JSON.stringify(results));$("winner").value="";render();});

@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         int bg=Color.rgb(7,18,14),green=Color.rgb(48,224,130);
         android.content.SharedPreferences prefs=getSharedPreferences("reader",MODE_PRIVATE);
+        if(prefs.getInt("top",-1)==72&&prefs.getInt("bottom",-1)==87){prefs.edit().putInt("top",34).apply();}
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setPadding(dp(22),dp(24),dp(22),dp(20));root.setBackgroundColor(bg);
         TextView title=text("MARBLE RACE AI",26,green);title.setGravity(Gravity.CENTER);title.setTypeface(null,1);root.addView(title);

@@ -32,7 +32,7 @@ public class CaptureService extends Service {
     private String lastSignature="",lastOcrText="";
     private long stableSince=0,lastSent=0,lastStatusAt=0,lastOcrAttempt=0,lastOcrSent=0;
     private boolean visionAvailable=false;
-    private static final int COLS=15,ROWS=14; private static final String CHANNEL="marble_reader";
+    private static final int COLS=15,ROWS=6; private static final String CHANNEL="marble_reader";
     @Override public void onCreate(){
         super.onCreate();createChannel();
         Notification n=new Notification.Builder(this,CHANNEL).setContentTitle("MARBLE RACE AI")
@@ -87,7 +87,7 @@ public class CaptureService extends Service {
         event.put("cellCount",cells.size());event.put("cells",cells);event.put("capturedAt",iso(now));
         event.put("deviceId","android-reader");event.put("method","screen-grid");
         FirebaseDatabase.getInstance().getReference("marbleRaceAI/events").push().setValue(event)
-          .addOnSuccessListener(v->updateNotification("Grade enviada: 210 bolinhas"))
+          .addOnSuccessListener(v->updateNotification("Histórico enviado: até 90 posições"))
           .addOnFailureListener(e->updateNotification("Erro ao enviar grade ao Firebase"));
     }
     private void runOcr(Image image){
@@ -133,7 +133,7 @@ public class CaptureService extends Service {
     private String iso(long now){return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US).format(new Date(now));}
     private String classify(int r,int g,int b){
         int max=Math.max(r,Math.max(g,b)),min=Math.min(r,Math.min(g,b));
-        if(max<65)return "Preta";if(min>185&&max-min<55)return "Branca";
+        if(min>185&&max-min<55)return "Branca";if(max-min<42)return "Cinza";
         if(r>125&&r>g*1.35&&r>b*1.25)return "Vermelha";
         if(r>155&&g>125&&b<125&&r>g*1.02)return "Amarela";
         if(g>75&&g>r*1.15&&g>b*1.08)return "Verde";

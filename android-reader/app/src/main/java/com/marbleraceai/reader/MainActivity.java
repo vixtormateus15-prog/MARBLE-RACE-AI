@@ -35,13 +35,13 @@ public class MainActivity extends Activity {
         root.setPadding(dp(22),dp(24),dp(22),dp(20));root.setBackgroundColor(bg);
         TextView title=text("MARBLE RACE AI",26,green);title.setGravity(Gravity.CENTER);title.setTypeface(null,1);root.addView(title);
         TextView subtitle=text("LEITOR DO HISTÓRICO DE VENCEDORES",14,Color.LTGRAY);subtitle.setGravity(Gravity.CENTER);subtitle.setPadding(0,dp(8),0,dp(18));root.addView(subtitle);
-        TextView explanation=text("1. Abra Estatísticas no jogo e selecione 500 rodadas.\n2. Ajuste a área para incluir somente a grade de vencedores.\n3. Inicie a captura e autorize o Android.\n4. O leitor analisará até 90 posições (15 colunas x 6 linhas).\n5. Role o histórico para capturar outras partes, se necessário.",15,Color.WHITE);
+        TextView explanation=text("1. Abra Estatísticas no jogo e selecione 500 rodadas.\n2. Ajuste a área para incluir somente a grade de vencedores.\n3. Inicie a captura e autorize o Android.\n4. O leitor analisará até 270 posições visíveis (15 colunas x 18 linhas).\n5. Role o histórico para capturar outras partes, se necessário.",15,Color.WHITE);
         explanation.setPadding(dp(14),dp(14),dp(14),dp(14));explanation.setBackgroundColor(Color.rgb(17,39,29));root.addView(explanation);
         Button calibrate=new Button(this);calibrate.setText("AJUSTAR ÁREA DA GRADE");calibrate.setAllCaps(false);root.addView(calibrate);
         calibrationPanel=new LinearLayout(this);calibrationPanel.setOrientation(LinearLayout.VERTICAL);calibrationPanel.setVisibility(View.GONE);
-        TextView info=text("Informe os limites da grade HISTÓRICO DE VENCEDORES, em porcentagem da tela. Não inclua os gráficos, os pares ou os controles.",12,Color.LTGRAY);calibrationPanel.addView(info);
+        TextView info=text("Informe os limites da grade HISTÓRICO DE VENCEDORES, em porcentagem da tela. Inclua somente as bolinhas visíveis, sem gráficos ou controles.",12,Color.LTGRAY);calibrationPanel.addView(info);
         leftField=percentField("Esquerda (%)",String.valueOf(prefs.getInt("left",2)));
-        topField=percentField("Topo (%)",String.valueOf(prefs.getInt("top",72)));
+        topField=percentField("Topo (%)",String.valueOf(prefs.getInt("top",34)));
         rightField=percentField("Direita (%)",String.valueOf(prefs.getInt("right",98)));
         bottomField=percentField("Base (%)",String.valueOf(prefs.getInt("bottom",87)));
         addField(calibrationPanel,"Esquerda",leftField);addField(calibrationPanel,"Topo",topField);

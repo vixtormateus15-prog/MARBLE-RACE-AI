@@ -32,7 +32,7 @@ public class CaptureService extends Service {
     private String lastSignature="",lastOcrText="";
     private long stableSince=0,lastSent=0,lastStatusAt=0,lastOcrAttempt=0,lastOcrSent=0;
     private boolean visionAvailable=false;
-    private static final int COLS=15,ROWS=18; private static final String CHANNEL="marble_reader";
+    private static final int COLS=15,ROWS=14; private static final String CHANNEL="marble_reader";
     @Override public void onCreate(){
         super.onCreate();createChannel();
         Notification n=new Notification.Builder(this,CHANNEL).setContentTitle("MARBLE RACE AI")
@@ -87,7 +87,7 @@ public class CaptureService extends Service {
         event.put("cellCount",cells.size());event.put("cells",cells);event.put("capturedAt",iso(now));
         event.put("deviceId","android-reader");event.put("method","screen-grid");
         FirebaseDatabase.getInstance().getReference("marbleRaceAI/events").push().setValue(event)
-          .addOnSuccessListener(v->updateNotification("Histórico enviado: até 90 posições"))
+          .addOnSuccessListener(v->updateNotification("Histórico enviado: até 210 posições"))
           .addOnFailureListener(e->updateNotification("Erro ao enviar grade ao Firebase"));
     }
     private void runOcr(Image image){

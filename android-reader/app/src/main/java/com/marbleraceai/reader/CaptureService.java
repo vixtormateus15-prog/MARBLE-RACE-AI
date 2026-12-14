@@ -32,7 +32,7 @@ public class CaptureService extends Service {
     private String lastSignature="",lastOcrText="";
     private long stableSince=0,lastSent=0,lastStatusAt=0,lastOcrAttempt=0,lastOcrSent=0;
     private boolean visionAvailable=false;
-    private static final int COLS=15,ROWS=6; private static final String CHANNEL="marble_reader";
+    private static final int COLS=15,ROWS=18; private static final String CHANNEL="marble_reader";
     @Override public void onCreate(){
         super.onCreate();createChannel();
         Notification n=new Notification.Builder(this,CHANNEL).setContentTitle("MARBLE RACE AI")
@@ -76,7 +76,7 @@ public class CaptureService extends Service {
                 int sx=Math.max(0,Math.min(w-1,cx+dx)),sy=Math.max(0,Math.min(h-1,cy+dy)),idx=sy*rs+sx*ps;
                 if(idx+2<buf.limit()){rr+=buf.get(idx)&255;gg+=buf.get(idx+1)&255;bb+=buf.get(idx+2)&255;count++;}
             }
-            if(count==0)return;String color=classify(rr/count,gg/count,bb/count);if(color==null){updateNotificationThrottled("OCR ativo; ajuste a área para ler as 210 bolinhas");return;}
+            if(count==0)return;String color=classify(rr/count,gg/count,bb/count);if(color==null)color="Indefinida";
             sig.append(color).append('|');Map<String,Object> cell=new HashMap<>();
             cell.put("row",row);cell.put("column",col);cell.put("color",color);cells.add(cell);
         }

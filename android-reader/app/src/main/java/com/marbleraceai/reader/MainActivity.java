@@ -1,20 +1,24 @@
 package com.marbleraceai.reader;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.media.projection.MediaProjectionManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
 import android.graphics.Color;
+import androidx.activity.ComponentActivity;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 
-public class MainActivity extends Activity {
-    private static final int REQUEST_CAPTURE = 4102;
+public class MainActivity extends ComponentActivity {
     private EditText leftField, topField, rightField, bottomField;
     private LinearLayout calibrationPanel;
     private TextView status;
+    private ActivityResultLauncher<Intent> captureLauncher;
 
     private int dp(int value) { return (int) (value * getResources().getDisplayMetrics().density + 0.5f); }
     private TextView text(String value, int size, int color) {
@@ -29,6 +33,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        captureLauncher=registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onCaptureResult);
         int bg=Color.rgb(7,18,14),green=Color.rgb(48,224,130);
         android.content.SharedPreferences prefs=getSharedPreferences("reader",MODE_PRIVATE);
         if((prefs.getInt("top",-1)==72&&prefs.getInt("bottom",-1)==87)||(prefs.getInt("top",-1)==34&&prefs.getInt("bottom",-1)==87)){prefs.edit().putInt("top",49).putInt("bottom",89).apply();}
@@ -36,7 +41,7 @@ public class MainActivity extends Activity {
         root.setPadding(dp(22),dp(24),dp(22),dp(20));root.setBackgroundColor(bg);
         TextView title=text("MARBLE RACE AI",26,green);title.setGravity(Gravity.CENTER);title.setTypeface(null,1);root.addView(title);
         TextView subtitle=text("LEITOR DO HISTÓRICO DE VENCEDORES",14,Color.LTGRAY);subtitle.setGravity(Gravity.CENTER);subtitle.setPadding(0,dp(8),0,dp(18));root.addView(subtitle);
-        TextView explanation=text("1. Abra Estatísticas no jogo e selecione 500 rodadas.\n2. Ajuste a área para incluir somente a grade de vencedores.\n3. Inicie a captura e autorize o Android.\n4. O leitor analisará 210 posições visíveis (15 colunas x 14 linhas).\n5. Role o histórico para capturar outras partes, se necessário.",15,Color.WHITE);
+        TextView explanation=text("1. Abra Estatísticas no jogo e selecione 500 rodadas.\n2. Ajuste a área para incluir somente a grade de vencedores.\n3. Inicie a captura e autorize o Android.\n4. O leitor analisará 210 posições visíveis (15 colunas x 14 linhas).\n5. Você pode sair do painel; a captura continua pela notificação enquanto o Android permitir.",15,Color.WHITE);
         explanation.setPadding(dp(14),dp(14),dp(14),dp(14));explanation.setBackgroundColor(Color.rgb(17,39,29));root.addView(explanation);
         Button calibrate=new Button(this);calibrate.setText("AJUSTAR ÁREA DA GRADE");calibrate.setAllCaps(false);root.addView(calibrate);
         calibrationPanel=new LinearLayout(this);calibrationPanel.setOrientation(LinearLayout.VERTICAL);calibrationPanel.setVisibility(View.GONE);
@@ -63,22 +68,35 @@ public class MainActivity extends Activity {
         Button start=new Button(this);start.setText("COMEÇAR LEITURA");start.setTextSize(17);start.setAllCaps(false);root.addView(start,new LinearLayout.LayoutParams(-1,dp(58)));
         Button stop=new Button(this);stop.setText("PARAR LEITURA");stop.setAllCaps(false);root.addView(stop,new LinearLayout.LayoutParams(-1,dp(50)));
         status=text("Status: aguardando para começar.",14,green);status.setGravity(Gravity.CENTER);status.setPadding(0,dp(18),0,0);root.addView(status);
-        start.setOnClickListener(v->{
-            status.setText("Aguardando autorização do Android...");
-            MediaProjectionManager mgr=(MediaProjectionManager)getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-            startActivityForResult(mgr.createScreenCaptureIntent(),REQUEST_CAPTURE);
-        });
+        start.setOnClickListener(v->requestCapturePermission());
         stop.setOnClickListener(v->{stopService(new Intent(this,CaptureService.class));status.setText("Leitura parada.");});
         setContentView(root);
     }
 
-    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
-        super.onActivityResult(requestCode,resultCode,data);
-        if(requestCode==REQUEST_CAPTURE){
-            if(resultCode==RESULT_OK&&data!=null){
-                Intent service=new Intent(this,CaptureService.class);service.putExtra("resultCode",resultCode);service.putExtra("data",data);
-                startForegroundService(service);status.setText("LEITURA ATIVA — analisando histórico de 210 posições.");
-            }else status.setText("Autorização não concedida. Tente novamente.");
+    private void requestCapturePermission() {
+        try {
+            MediaProjectionManager mgr=(MediaProjectionManager)getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+            if(mgr==null){status.setText("Erro: serviço de captura de tela indisponível neste Android.");return;}
+            status.setText("Abrindo autorização de captura do Android...");
+            captureLauncher.launch(mgr.createScreenCaptureIntent());
+        } catch(Exception e) {
+            status.setText("Não foi possível abrir a autorização: "+e.getClass().getSimpleName());
+        }
+    }
+
+    private void onCaptureResult(ActivityResult result) {
+        if(result.getResultCode()==RESULT_OK&&result.getData()!=null) {
+            try {
+                Intent service=new Intent(this,CaptureService.class);
+                service.putExtra("resultCode",result.getResultCode());
+                service.putExtra("data",result.getData());
+                if(Build.VERSION.SDK_INT>=26) startForegroundService(service); else startService(service);
+                status.setText("LEITURA ATIVA — captura em segundo plano pela notificação.");
+            } catch(Exception e) {
+                status.setText("Autorizado, mas o leitor não iniciou: "+e.getClass().getSimpleName());
+            }
+        } else {
+            status.setText("Autorização cancelada ou não recebida. Toque em COMEÇAR LEITURA e permita a captura.");
         }
     }
 }

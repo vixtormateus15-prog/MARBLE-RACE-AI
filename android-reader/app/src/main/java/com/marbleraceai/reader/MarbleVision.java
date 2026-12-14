@@ -89,8 +89,8 @@ public final class MarbleVision {
     }
     private static String classify(int r,int g,int b){
         int max=Math.max(r,Math.max(g,b)),min=Math.min(r,Math.min(g,b));
-        if(max<70)return "Preta";
         if(min>185&&max-min<55)return "Branca";
+        if(max-min<42)return "Cinza";
         if(r>125&&r>g*1.30&&r>b*1.22)return "Vermelha";
         if(r>150&&g>115&&b<125&&r>g*1.02)return "Amarela";
         if(g>75&&g>r*1.15&&g>b*1.08)return "Verde";

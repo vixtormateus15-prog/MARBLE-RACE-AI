@@ -35,11 +35,13 @@ if(visual){
 }else if(!diag){
  $("visionStatus").textContent="Aguardando captura OpenCV. Confirme se a leitura de tela está ativa e se a área ajustada inclui a pista.";
 }
-const wc=entries.find(e=>e.type==="winner-candidate");
-if(wc){
- $("visionCandidate").textContent="Candidato visual na parte inferior: "+(wc.candidate||"cor indefinida")+" · "+(wc.detectedCount||0)+" círculos · estabilidade "+(((wc.stableForMs||0)/1000).toFixed(1))+" s. CONFIRMAÇÃO MANUAL NECESSÁRIA.";if(COLORS.some(c=>c.name===wc.candidate))$("winner").value=wc.candidate;
-}else{
- $("visionCandidate").textContent="A grade capturada é um histórico estático; a posição inferior não identifica o vencedor de uma corrida.";
+$("visionCandidate").textContent="A grade capturada é um histórico estático; a posição inferior não identifica o vencedor de uma corrida.";
+if(!g){
+ $("visionStatus").textContent="Nenhuma grade nova recebida. O Firebase está acessível, mas o leitor Android ainda não enviou um evento grid-snapshot. Abra o leitor, inicie a captura e mantenha a grade de 210 bolinhas visível.";
+}
+if(!g && entries.length){
+ const last=entries[0];
+ $("readerLast").textContent="Há "+entries.length+" evento(s), mas nenhum grid-snapshot. Último evento: "+(last.type||"desconhecido")+" · "+(last.capturedAt?new Date(last.capturedAt).toLocaleString("pt-BR"):"data indisponível")+".";
 }
 $("readerLast").textContent=entries.length?"Eventos recebidos: "+entries.length+" · Último: "+(entries[0].type||"evento"):"Conectado, aguardando eventos do leitor.";render();}
 $("resultForm").addEventListener("submit",e=>{e.preventDefault();const color=$("winner").value;if(!COLORS.some(c=>c.name===color))return;results.push({color,time:new Date().toISOString(),source:"manual-confirmed"});localStorage.setItem(KEY,JSON.stringify(results));$("winner").value="";render();});

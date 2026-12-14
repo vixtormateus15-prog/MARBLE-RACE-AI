@@ -31,20 +31,20 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         int bg=Color.rgb(7,18,14),green=Color.rgb(48,224,130);
         android.content.SharedPreferences prefs=getSharedPreferences("reader",MODE_PRIVATE);
-        if(prefs.getInt("top",-1)==72&&prefs.getInt("bottom",-1)==87){prefs.edit().putInt("top",34).apply();}
+        if((prefs.getInt("top",-1)==72&&prefs.getInt("bottom",-1)==87)||(prefs.getInt("top",-1)==34&&prefs.getInt("bottom",-1)==87)){prefs.edit().putInt("top",49).putInt("bottom",89).apply();}
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setPadding(dp(22),dp(24),dp(22),dp(20));root.setBackgroundColor(bg);
         TextView title=text("MARBLE RACE AI",26,green);title.setGravity(Gravity.CENTER);title.setTypeface(null,1);root.addView(title);
         TextView subtitle=text("LEITOR DO HISTÓRICO DE VENCEDORES",14,Color.LTGRAY);subtitle.setGravity(Gravity.CENTER);subtitle.setPadding(0,dp(8),0,dp(18));root.addView(subtitle);
-        TextView explanation=text("1. Abra Estatísticas no jogo e selecione 500 rodadas.\n2. Ajuste a área para incluir somente a grade de vencedores.\n3. Inicie a captura e autorize o Android.\n4. O leitor analisará até 270 posições visíveis (15 colunas x 18 linhas).\n5. Role o histórico para capturar outras partes, se necessário.",15,Color.WHITE);
+        TextView explanation=text("1. Abra Estatísticas no jogo e selecione 500 rodadas.\n2. Ajuste a área para incluir somente a grade de vencedores.\n3. Inicie a captura e autorize o Android.\n4. O leitor analisará 210 posições visíveis (15 colunas x 14 linhas).\n5. Role o histórico para capturar outras partes, se necessário.",15,Color.WHITE);
         explanation.setPadding(dp(14),dp(14),dp(14),dp(14));explanation.setBackgroundColor(Color.rgb(17,39,29));root.addView(explanation);
         Button calibrate=new Button(this);calibrate.setText("AJUSTAR ÁREA DA GRADE");calibrate.setAllCaps(false);root.addView(calibrate);
         calibrationPanel=new LinearLayout(this);calibrationPanel.setOrientation(LinearLayout.VERTICAL);calibrationPanel.setVisibility(View.GONE);
-        TextView info=text("Informe os limites da grade HISTÓRICO DE VENCEDORES, em porcentagem da tela. Inclua somente as bolinhas visíveis, sem gráficos ou controles.",12,Color.LTGRAY);calibrationPanel.addView(info);
+        TextView info=text("Informe os limites da grade HISTÓRICO DE VENCEDORES, em porcentagem da tela. No layout do vídeo, comece perto de 49% no topo e 89% na base. Inclua somente as 210 bolinhas, sem gráficos ou controles.",12,Color.LTGRAY);calibrationPanel.addView(info);
         leftField=percentField("Esquerda (%)",String.valueOf(prefs.getInt("left",2)));
-        topField=percentField("Topo (%)",String.valueOf(prefs.getInt("top",34)));
+        topField=percentField("Topo (%)",String.valueOf(prefs.getInt("top",49)));
         rightField=percentField("Direita (%)",String.valueOf(prefs.getInt("right",98)));
-        bottomField=percentField("Base (%)",String.valueOf(prefs.getInt("bottom",87)));
+        bottomField=percentField("Base (%)",String.valueOf(prefs.getInt("bottom",89)));
         addField(calibrationPanel,"Esquerda",leftField);addField(calibrationPanel,"Topo",topField);
         addField(calibrationPanel,"Direita",rightField);addField(calibrationPanel,"Base",bottomField);
         Button save=new Button(this);save.setText("SALVAR ÁREA");save.setAllCaps(false);calibrationPanel.addView(save);
@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
         if(requestCode==REQUEST_CAPTURE){
             if(resultCode==RESULT_OK&&data!=null){
                 Intent service=new Intent(this,CaptureService.class);service.putExtra("resultCode",resultCode);service.putExtra("data",data);
-                startForegroundService(service);status.setText("LEITURA ATIVA — analisando histórico de 90 posições.");
+                startForegroundService(service);status.setText("LEITURA ATIVA — analisando histórico de 210 posições.");
             }else status.setText("Autorização não concedida. Tente novamente.");
         }
     }

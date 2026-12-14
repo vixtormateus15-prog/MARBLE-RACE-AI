@@ -29,7 +29,7 @@ public class CaptureService extends Service {
     private HandlerThread thread; private Handler handler; private TextRecognizer textRecognizer;
     private final AtomicBoolean ocrBusy=new AtomicBoolean(false);
     private int left=0,top=0,right=100,bottom=100;
-    private String lastSignature="",lastOcrText="";
+    private String lastSignature="",lastSentSignature="",lastOcrText="";
     private long stableSince=0,lastSent=0,lastStatusAt=0,lastOcrAttempt=0,lastOcrSent=0;
     private boolean visionAvailable=false;
     private static final int COLS=15,ROWS=14; private static final String CHANNEL="marble_reader";
@@ -55,7 +55,7 @@ public class CaptureService extends Service {
             int w=dm.widthPixels,h=dm.heightPixels;
             reader=ImageReader.newInstance(w,h,PixelFormat.RGBA_8888,2);
             virtualDisplay=projection.createVirtualDisplay("MarbleReader",w,h,dm.densityDpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader.getSurface(),null,handler);
-            reader.setOnImageAvailableListener(r->{Image im=null;try{im=r.acquireLatestImage();if(im!=null){inspect(im);runOcr(im);}}catch(Exception e){updateNotification("Falha ao analisar a tela");}finally{if(im!=null)im.close();}},handler);
+            reader.setOnImageAvailableListener(r->{Image im=null;try{im=r.acquireLatestImage();if(im!=null){inspect(im);}}catch(Exception e){updateNotification("Falha ao analisar a tela");}finally{if(im!=null)im.close();}},handler);
             FirebaseAuth.getInstance().signInAnonymously().addOnSuccessListener(auth->{
                 reportVisionStatus(visionAvailable ? "OpenCV inicializado; aguardando análise dos quadros" : "ERRO: OpenCV não inicializou neste aparelho", visionAvailable);
                 updateNotification(visionAvailable ? "Captura ativa; OpenCV pronto" : "Captura ativa, mas OpenCV falhou");
@@ -82,7 +82,8 @@ public class CaptureService extends Service {
         }
         String current=sig.toString();long now=System.currentTimeMillis();
         if(!current.equals(lastSignature)){lastSignature=current;stableSince=now;return;}
-        if(now-stableSince<1400||now-lastSent<5000)return;lastSent=now;
+        if(current.equals(lastSentSignature)||now-stableSince<1200||now-lastSent<1200)return;
+        lastSent=now;lastSentSignature=current;
         Map<String,Object> event=new HashMap<>();event.put("type","grid-snapshot");event.put("rows",ROWS);event.put("columns",COLS);
         event.put("cellCount",cells.size());event.put("cells",cells);event.put("capturedAt",iso(now));
         event.put("deviceId","android-reader");event.put("method","screen-grid");

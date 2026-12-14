@@ -133,7 +133,7 @@ public class CaptureService extends Service {
     private String iso(long now){return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US).format(new Date(now));}
     private String classify(int r,int g,int b){
         int max=Math.max(r,Math.max(g,b)),min=Math.min(r,Math.min(g,b));
-        if(max<65)return "Preta";if(min>185&&max-min<55)return "Branca";
+        if(min>185&&max-min<55)return "Branca";if(max-min<42)return "Cinza";
         if(r>125&&r>g*1.35&&r>b*1.25)return "Vermelha";
         if(r>155&&g>125&&b<125&&r>g*1.02)return "Amarela";
         if(g>75&&g>r*1.15&&g>b*1.08)return "Verde";

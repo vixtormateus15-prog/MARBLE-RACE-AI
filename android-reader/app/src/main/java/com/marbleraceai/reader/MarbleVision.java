@@ -14,12 +14,11 @@ import java.util.*;
 
 /**
  * Visual detector for colored marble-like circles.
- * It reports detections and a bottom-most candidate only; a human must confirm
- * the winner because Hough detections can be ambiguous in overlapping stacks.
+ * It reports circle detections only. A static history grid cannot identify the winner of a live race.
  */
 public final class MarbleVision {
-    private static long stableSince=0,lastSnapshot=0,lastErrorAt=0;
-    private static String previousSignature="",candidateSignature="";
+    private static long lastSnapshot=0,lastErrorAt=0;
+    private static String previousSignature="";
     private MarbleVision() {}
     public static boolean initialize(){ try{return OpenCVLoader.initLocal();}catch(Throwable t){return false;} }
 
@@ -57,18 +56,9 @@ public final class MarbleVision {
             for(Map<String,Object> b:balls)signature.append(((int)b.get("x"))/8).append(':')
                 .append(((int)b.get("y"))/8).append(':').append(b.get("color")).append('|');
             String sig=signature.toString();long now=System.currentTimeMillis();
-            if(!sig.equals(previousSignature)){previousSignature=sig;stableSince=now;candidateSignature="";}
+            if(!sig.equals(previousSignature)){previousSignature=sig;}
             if(now-lastSnapshot>2500){lastSnapshot=now;sendSnapshot(balls,crop.getWidth(),crop.getHeight(),now);}
-            if(balls.size()>=2&&sig.length()>0&&now-stableSince>=3500&&!sig.equals(candidateSignature)){
-                candidateSignature=sig;
-                Map<String,Object> bottomBall=balls.get(balls.size()-1);
-                Map<String,Object> event=new HashMap<>();event.put("type","winner-candidate");
-                event.put("candidate",bottomBall.get("color"));event.put("x",bottomBall.get("x"));
-                event.put("y",bottomBall.get("y"));event.put("detectedCount",balls.size());
-                event.put("stableForMs",now-stableSince);event.put("capturedAt",new Date(now).toString());
-                event.put("confirmationRequired",true);
-                FirebaseDatabase.getInstance().getReference("marbleRaceAI/events").push().setValue(event);
-            }
+            // Esta região é um histórico estático; posição inferior não significa vencedor.
         } catch(Throwable error) {
             long now=System.currentTimeMillis();
             if(now-lastErrorAt>10000){lastErrorAt=now;Map<String,Object> event=new HashMap<>();event.put("type","vision-error");event.put("message",error.getClass().getSimpleName()+": "+String.valueOf(error.getMessage()));event.put("capturedAt",new Date(now).toString());event.put("deviceId","android-reader");FirebaseDatabase.getInstance().getReference("marbleRaceAI/events").push().setValue(event);}
